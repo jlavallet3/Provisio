@@ -1,0 +1,87 @@
+Investments	Inception Date	As Of Date	YTD	3 Mo	1 Yr	3 Yr	5 Yr	10 Yr	Since
+Inception
+Money Market-Taxable
+ 	 	 	 	 	 	 	 	 
+Victory Pioneer U.S. Government MM A - PMTXX 
+6/22/1987	10/31/2025	3.23	0.96	3.94	4.40	2.79	1.71	2.77
+Morningstar USD 1M Cash TR USD		10/31/2025	3.64	1.07	4.43	4.92	3.14	2.19	
+Intermediate Core-Plus Bond
+ 	 	 	 	 	 	 	 	 
+Victory Pioneer Bond A - PIOBX 
+10/31/1978	10/31/2025	8.03	3.23	7.44	6.77	0.86	2.48	6.38
+Morningstar US Core Plus Bd TR USD		10/31/2025	6.79	2.90	6.22	5.75	0.02	2.09	
+Target-Date Retirement
+ 	 	 	 	 	 	 	 	 
+* Vanguard Target Retirement Income Fund - VTINX
+10/27/2003	10/31/2025	10.78	4.29	11.04	10.11	4.95	5.17	5.24
+Morningstar Lifetime Mod Incm TR USD		10/31/2025	11.09	4.25	11.39	10.45	5.92	5.58	
+Target-Date 2020
+ 	 	 	 	 	 	 	 	 
+Vanguard Target Retirement 2020 Fund - VTWNX 
+6/7/2006	10/31/2025	11.56	4.60	11.87	11.50	6.51	6.65	6.34
+Morningstar Lifetime Mod 2020 TR USD		10/31/2025	12.14	4.79	12.26	11.56	6.00	6.37	
+Moderate Allocation
+ 	 	 	 	 	 	 	 	 
+Victory Pioneer Balanced A - AOBLX 
+12/19/1991	10/31/2025	18.16	10.57	17.94	15.31	10.02	8.76	8.28
+Morningstar Mod Tgt Risk TR USD		10/31/2025	14.63	5.15	14.31	13.58	8.08	7.51	
+Target-Date 2030
+ 	 	 	 	 	 	 	 	 
+Vanguard Target Retirement 2030 Fund - VTHRX 
+6/7/2006	10/31/2025	15.29	6.28	15.86	15.09	9.14	8.37	7.26
+Morningstar Lifetime Mod 2030 TR USD		10/31/2025	13.91	5.60	14.07	13.44	7.75	7.60	
+Target-Date 2040
+ 	 	 	 	 	 	 	 	 
+Vanguard Target Retirement 2040 Fund - VFORX 
+6/7/2006	10/31/2025	17.54	7.22	18.40	17.49	11.39	9.79	8.08
+Morningstar Lifetime Mod 2040 TR USD		10/31/2025	16.81	6.79	17.32	16.50	10.97	9.27	
+Large Value
+ 	 	 	 	 	 	 	 	 
+Eaton Vance Large Cap Value A - EHSTX 
+9/23/1931	10/31/2025	8.78	4.13	8.11	9.53	13.06	9.31	9.22
+Morningstar US LM Brd Value TR USD		10/31/2025	15.01	9.80	15.28	16.15	16.34	12.02	
+Large Blend
+ 	 	 	 	 	 	 	 	 
+American Funds Fundamental Inv R4 - RFNEX 
+7/25/2002	10/31/2025	22.02	7.33	24.55	24.65	17.61	13.72	11.78
+* Federated Hermes Maxcap Index SS - FMXSX 
+9/7/1993	10/31/2025	16.80	8.17	20.65	21.89	16.90	13.94	10.19
+Victory Pioneer Core Equity A - PIOTX 
+11/18/1999	10/31/2025	15.81	6.60	19.52	16.93	13.39	12.04	7.28
+Morningstar US Large-Mid TR USD		10/31/2025	17.67	8.17	21.77	22.85	17.15	14.48	
+Large Growth
+ 	 	 	 	 	 	 	 	 
+Fidelity Advisor Equity Growth M - FAEGX 
+9/10/1992	10/31/2025	16.49	6.60	19.79	26.18	16.46	17.03	11.23
+Fidelity Advisor Growth Opp M - FAGOX 
+11/18/1987	10/31/2025	23.49	8.60	31.07	32.96	15.44	19.79	12.64
+Morningstar US LM Brd Growth TR USD		10/31/2025	20.01	6.80	28.43	29.38	17.29	16.60	
+Mid-Cap Value
+ 	 	 	 	 	 	 	 	 
+* Victory Pioneer Mid Cap Value A - PCGRX 
+7/25/1990	10/31/2025	5.84	1.85	5.93	9.99	13.11	7.89	9.71
+Morningstar US Mid Broad Value TR USD		10/31/2025	9.11	3.85	7.68	11.68	14.41	10.14	
+Mid-Cap Growth
+ 	 	 	 	 	 	 	 	 
+Victory Pioneer Select Mid Cap Growth A - PGOFX
+6/30/1993	10/31/2025	25.65	9.03	32.46	21.40	10.43	12.18	12.38
+Morningstar US Mid Broad Growth TR USD		10/31/2025	9.73	0.95	14.13	16.31	10.39	11.91	
+Small Blend
+ 	 	 	 	 	 	 	 	 
+BNY Mellon Opportunistic Small Cap Inv - DSCVX 
+12/29/1993	10/31/2025	7.88	4.45	6.41	5.72	8.18	6.92	10.20
+* Invesco Small Cap Equity A - SMEAX 
+8/31/2000	10/31/2025	9.58	6.03	13.67	13.54	12.19	9.05	7.85
+Morningstar US Small TR USD		10/31/2025	9.07	6.03	10.14	12.59	11.69	9.16	
+Foreign Large Blend
+ 	 	 	 	 	 	 	 	 
+* Macquarie intl Core Equity I - ICEIX 
+4/2/2007	10/31/2025	23.29	4.74	20.43	19.29	11.99	6.52	5.39
+Victory Pioneer International Equity A - PIIFX 
+3/25/1993	10/31/2025	36.14	13.16	30.78	23.11	14.66	8.67	5.53
+Morningstar Global xUS TME NR USD		10/31/2025	27.99	9.29	24.36	20.03	11.35	7.80	
+Foreign Large Growth
+ 	 	 	 	 	 	 	 	 
+American Eupac R4 - REREX 
+6/7/2002	10/31/2025	26.67	10.80	22.66	18.44	7.93	7.61	7.62
+Morningstar Gbl xUS Growth TME NR USD		10/31/2025	23.25	8.29	19.56	17.33	6.83	7.16	

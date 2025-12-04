@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="README.md" />
+    <File Path="Sample.txt" />
+  </Folder>
+  <Project Path="Provisio.AppHost/Provisio.AppHost.csproj" />
+  <Project Path="Provisio.ServiceDefaults/Provisio.ServiceDefaults.csproj" />
+  <Project Path="Provisio.WebAPI/Provisio.WebAPI.csproj" />
+  <Project Path="Provisio.WebUI/Provisio.WebUI.csproj" />
+</Solution>

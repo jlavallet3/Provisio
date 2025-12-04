@@ -1,0 +1,380 @@
+@page "/portfolio"
+@using Provisio.WebUI
+@using System.Text.RegularExpressions
+@inject StockApiClient ApiClient
+@inject NavigationManager NavManager
+@inject IJSRuntime JS
+@rendermode InteractiveServer
+
+<PageTitle>Portfolio</PageTitle>
+
+<div class="container mt-4">
+    <div class="card shadow-sm mb-4" style="background: linear-gradient(135deg, #4a735b 0%, #3a5a4a 100%); color: white;">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="mb-2">My Portfolio</h1>
+                    <p class="mb-0">Manage your holdings and analyze them with one click</p>
+                </div>
+                <div class="text-end">
+                    <h5 class="mb-0">Daily API Quota</h5>
+                    <h2 class="mb-0">@quota.Used / @quota.Total</h2>
+                    <small>Resets: @quota.ResetAt.ToLocalTime().ToString("h:mm tt")</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(statusMessage))
+    {
+        <div class="alert @(statusMessage.Contains("limit") ? "alert-danger" : "alert-success")">
+            @statusMessage
+        </div>
+    }
+
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header" style="background-color: #3a5a4a; color: white;">
+                    <h5 class="mb-0">Add Holdings</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Ticker Symbol</label>
+                        <input @bind="newTicker" class="form-control" placeholder="e.g., AAPL" @onkeypress="HandleKeyPress" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Shares (Optional)</label>
+                        <input @bind="newShares" type="number" class="form-control" placeholder="100" />
+                    </div>
+                    <button class="btn w-100" style="background-color: #4a735b; color: white;" @onclick="AddHolding">
+                        Add to Portfolio
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header" style="background-color: #3a5a4a; color: white;">
+                    <h5 class="mb-0">Import from Ascensus Report</h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted small">Paste your Ascensus investment report (automatically extracts tickers):</p>
+                    <textarea @bind="bulkData" class="form-control mb-2" rows="6" 
+                              placeholder="Victory Pioneer U.S. Government MM A - PMTXX&#10;Vanguard Target Retirement Income Fund - VTINX&#10;..."></textarea>
+                    <button class="btn w-100" style="background-color: #4a735b; color: white;" @onclick="ImportBulk">
+                        Extract & Import Tickers
+                    </button>
+                    @if (!string.IsNullOrEmpty(importMessage))
+                    {
+                        <div class="alert alert-info mt-2 mb-0">
+                            @importMessage
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (holdings.Any())
+    {
+        <div class="card shadow-sm mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center" style="background-color: #3a5a4a; color: white;">
+                <div>
+                    <h5 class="mb-0">Your Holdings</h5>
+                    <small class="text-light">@holdings.Length ticker(s) awaiting analysis</small>
+                </div>
+                <button class="btn btn-sm btn-light" @onclick="AnalyzeAll" disabled="@(!quota.CanAnalyze || isAnalyzing)">
+                    @if (isAnalyzing)
+                    {
+                        <span class="spinner-border spinner-border-sm me-2"></span>
+                        <span>Analyzing @currentAnalysisIndex/@totalToAnalyze... (@timeRemaining)</span>
+                    }
+                    else if (!quota.CanAnalyze)
+                    {
+                        <span>? Daily Limit Reached</span>
+                    }
+                    else
+                    {
+                        <span>?? Analyze (@Math.Min(holdings.Length, quota.Remaining)) Today (@GetEstimatedTime())</span>
+                    }
+                </button>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead style="background-color: #e8ede9;">
+                            <tr>
+                                <th>Ticker</th>
+                                <th>Fund Name</th>
+                                <th>Shares</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var holding in holdings)
+                            {
+                                <tr class="@(analyzingTicker == holding.Ticker ? "table-active" : "")">
+                                    <td><strong style="color: #3a5a4a;">@holding.Ticker</strong></td>
+                                    <td><small class="text-muted">@holding.FundName</small></td>
+                                    <td>@(holding.Shares > 0 ? holding.Shares.ToString() : "-")</td>
+                                    <td>
+                                        @if (analyzingTicker == holding.Ticker)
+                                        {
+                                            <span class="badge bg-primary">
+                                                <span class="spinner-border spinner-border-sm me-1"></span>
+                                                Analyzing...
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">Pending</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <button class="btn btn-sm" style="background-color: #4a735b; color: white;" 
+                                                @onclick="() => AnalyzeHolding(holding)"
+                                                disabled="@(!quota.CanAnalyze || isAnalyzing)">
+                                            Analyze
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger ms-2" 
+                                                @onclick="() => RemoveHolding(holding.Ticker)"
+                                                disabled="@isAnalyzing">
+                                            ?
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <div class="alert alert-info">
+            <strong>?? How it works:</strong>
+            <ul class="mb-0">
+                <li><strong>Daily Limit:</strong> Alpha Vantage free tier allows 25 API calls per day</li>
+                <li><strong>Per-Minute Limit:</strong> Maximum 5 calls/minute (13-second delays)</li>
+                <li><strong>"Analyze All"</strong> will process up to @quota.Remaining ticker(s) today, then pause until tomorrow</li>
+                <li>After successful analysis, tickers are <strong>automatically removed</strong> from this list</li>
+                <li>You'll receive an <strong>email notification</strong> when all analysis is complete!</li>
+            </ul>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info">
+            <h5>No holdings yet</h5>
+            <p>Add your first holding, or paste your Ascensus report to extract all tickers automatically.</p>
+            <p class="mb-0"><small>Your portfolio is saved automatically and persists between sessions.</small></p>
+        </div>
+    }
+</div>
+
+@code {
+    private PortfolioHoldingDto[] holdings = Array.Empty<PortfolioHoldingDto>();
+    private ApiQuota quota = new(0, 25, 25, true, DateTime.UtcNow.AddDays(1));
+    private string newTicker = "";
+    private int newShares = 0;
+    private string bulkData = "";
+    private string importMessage = "";
+    private string statusMessage = "";
+    private bool isAnalyzing = false;
+    private int currentAnalysisIndex = 0;
+    private int totalToAnalyze = 0;
+    private string analyzingTicker = "";
+    private string timeRemaining = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        holdings = await ApiClient.GetPortfolioHoldingsAsync();
+        quota = await ApiClient.GetQuotaAsync();
+    }
+
+    private async Task AddHolding()
+    {
+        if (string.IsNullOrWhiteSpace(newTicker)) return;
+
+        var ticker = newTicker.Trim().ToUpper();
+        
+        try
+        {
+            var newHolding = new PortfolioHoldingDto(0, ticker, "", newShares > 0 ? newShares : 0, DateTime.UtcNow);
+            await ApiClient.AddPortfolioHoldingAsync(newHolding);
+            await LoadData();
+
+            newTicker = "";
+            newShares = 0;
+        }
+        catch { }
+    }
+
+    private async Task ImportBulk()
+    {
+        if (string.IsNullOrWhiteSpace(bulkData))
+        {
+            importMessage = "Please paste some data first.";
+            return;
+        }
+
+        var tickerPattern = new Regex(@"-\s+([A-Z]{4,5})\s*$", RegexOptions.Multiline);
+        var fundNamePattern = new Regex(@"^(.+?)\s+-\s+[A-Z]{4,5}\s*$", RegexOptions.Multiline);
+        
+        var lines = bulkData.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        int added = 0;
+        
+        foreach (var line in lines)
+        {
+            var tickerMatch = tickerPattern.Match(line);
+            if (tickerMatch.Success)
+            {
+                var ticker = tickerMatch.Groups[1].Value.Trim();
+                var fundNameMatch = fundNamePattern.Match(line);
+                var fundName = fundNameMatch.Success ? fundNameMatch.Groups[1].Value.Trim() : "";
+                
+                try
+                {
+                    var newHolding = new PortfolioHoldingDto(0, ticker, fundName, 0, DateTime.UtcNow);
+                    await ApiClient.AddPortfolioHoldingAsync(newHolding);
+                    added++;
+                }
+                catch { }
+            }
+        }
+
+        await LoadData();
+        importMessage = $"? Successfully imported {added} ticker(s). Total in portfolio: {holdings.Length}";
+        bulkData = "";
+    }
+
+    private async Task RemoveHolding(string ticker)
+    {
+        await ApiClient.RemovePortfolioHoldingAsync(ticker);
+        await LoadData();
+    }
+
+    private async Task AnalyzeHolding(PortfolioHoldingDto holding)
+    {
+        if (!quota.CanAnalyze)
+        {
+            statusMessage = "? Daily API limit reached. Please try again tomorrow.";
+            return;
+        }
+
+        isAnalyzing = true;
+        analyzingTicker = holding.Ticker;
+        
+        try
+        {
+            var result = await ApiClient.AnalyzeTickerAsync(holding.Ticker);
+            
+            if (result.Success)
+            {
+                await ApiClient.RemovePortfolioHoldingAsync(holding.Ticker);
+                await LoadData();
+                statusMessage = $"? {holding.Ticker} analyzed successfully! {result.CallsRemaining} calls remaining today.";
+            }
+            else
+            {
+                statusMessage = $"? {result.ErrorMessage}";
+            }
+        }
+        finally
+        {
+            isAnalyzing = false;
+            analyzingTicker = "";
+        }
+    }
+
+    private async Task AnalyzeAll()
+    {
+        if (!holdings.Any() || !quota.CanAnalyze) return;
+        
+        isAnalyzing = true;
+        currentAnalysisIndex = 0;
+        totalToAnalyze = Math.Min(holdings.Length, quota.Remaining);
+        statusMessage = "";
+        
+        int analyzed = 0;
+        
+        try
+        {
+            for (int i = 0; i < totalToAnalyze; i++)
+            {
+                if (i >= holdings.Length) break; // Safety check
+                
+                var holding = holdings[i];
+                currentAnalysisIndex = i + 1;
+                analyzingTicker = holding.Ticker;
+                
+                var remaining = totalToAnalyze - i;
+                var seconds = remaining * 13;
+                timeRemaining = $"{seconds / 60}m {seconds % 60}s left";
+                StateHasChanged();
+
+                var result = await ApiClient.AnalyzeTickerAsync(holding.Ticker);
+                
+                if (!result.Success)
+                {
+                    statusMessage = $"? Daily limit reached after {analyzed} ticker(s). Remaining will be analyzed tomorrow.";
+                    break;
+                }
+
+                await ApiClient.RemovePortfolioHoldingAsync(holding.Ticker);
+                analyzed++;
+                await LoadData();
+                
+                if (i < totalToAnalyze - 1)
+                {
+                    await Task.Delay(13000);
+                }
+            }
+            
+            if (analyzed > 0)
+            {
+                statusMessage = $"? Successfully analyzed {analyzed} ticker(s)! " + 
+                               (holdings.Length > 0 ? $"{holdings.Length} remaining for tomorrow." : "All complete!");
+            }
+            
+            if (holdings.Length == 0)
+            {
+                await JS.InvokeVoidAsync("alert", $"?? All {analyzed} investments analyzed! Check your email for the complete report.");
+                NavManager.NavigateTo("/");
+            }
+        }
+        finally
+        {
+            isAnalyzing = false;
+            currentAnalysisIndex = 0;
+            analyzingTicker = "";
+            timeRemaining = "";
+        }
+    }
+
+    private string GetEstimatedTime()
+    {
+        if (holdings.Length == 0) return "0s";
+        
+        var count = Math.Min(holdings.Length, quota.Remaining);
+        var totalSeconds = count * 13;
+        if (totalSeconds < 60) return $"{totalSeconds}s";
+        
+        return $"{totalSeconds / 60}m {totalSeconds % 60}s";
+    }
+
+    private async Task HandleKeyPress(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await AddHolding();
+        }
+    }
+}

@@ -1,0 +1,330 @@
+﻿@page "/"
+@using Provisio.WebUI
+@inject StockApiClient ApiClient
+@rendermode InteractiveServer
+
+<PageTitle>Market Signals</PageTitle>
+
+<style>
+    .indicator-card {
+        border-radius: 8px;
+        padding: 15px;
+        margin: 10px 0;
+        background: white;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .gauge-container {
+        display: inline-block;
+        text-align: center;
+        margin: 0 15px;
+    }
+    
+    .gauge {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        font-weight: bold;
+        color: white;
+        margin: 0 auto 10px;
+    }
+    
+    .gauge-oversold { background: linear-gradient(135deg, #28a745 0%, #20c997 100%); }
+    .gauge-neutral { background: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%); }
+    .gauge-overbought { background: linear-gradient(135deg, #dc3545 0%, #c82333 100%); }
+    
+    .gauge-bearish { background: linear-gradient(135deg, #dc3545 0%, #bd2130 100%); }
+    .gauge-bullish { background: linear-gradient(135deg, #28a745 0%, #218838 100%); }
+    
+    .explanation-box {
+        background: #f8f9fa;
+        border-left: 4px solid #4a735b;
+        padding: 15px;
+        margin-top: 15px;
+        border-radius: 4px;
+    }
+    
+    .detail-section {
+        background: #f5f7f6;
+        padding: 20px;
+        border-radius: 8px;
+        margin-top: 10px;
+    }
+    
+    .expand-btn {
+        cursor: pointer;
+        user-select: none;
+        color: #4a735b;
+        font-weight: 500;
+    }
+    
+    .expand-btn:hover {
+        text-decoration: underline;
+    }
+</style>
+
+<div class="container mt-4">
+    <div class="card shadow-sm mb-4" style="background: linear-gradient(135deg, #4a735b 0%, #3a5a4a 100%); color: white;">
+        <div class="card-body">
+            <h1 class="mb-3">Market Signals</h1>
+            <div class="d-flex gap-2">
+                <input @bind="tickerToAnalyze" class="form-control" placeholder="Enter Ticker (e.g. MSFT)" style="max-width: 250px;" />
+                <button class="btn btn-light" @onclick="TriggerAnalysis" disabled="@isProcessing">
+                    @if (isProcessing)
+                    {
+                        <span class="spinner-border spinner-border-sm me-2"></span>
+                        <span>Analyzing...</span>
+                    }
+                    else
+                    {
+                        <span>Analyze</span>
+                    }
+                </button>
+            </div>
+        </div>
+    </div>
+
+    @if (signals == null)
+    {
+        <div class="text-center py-5">
+            <div class="spinner-border text-success" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-2">Loading signals...</p>
+        </div>
+    }
+    else if (!signals.Any())
+    {
+        <div class="alert alert-info">
+            No signals yet. Try analyzing a ticker above!
+        </div>
+    }
+    else
+    {
+        @foreach (var signal in signals)
+        {
+            <div class="card shadow-sm mb-3">
+                <div class="card-header d-flex justify-content-between align-items-center" style="background-color: #e8ede9;">
+                    <div>
+                        <h4 class="mb-0" style="color: #3a5a4a;">
+                            <strong>@signal.AssetTicker</strong>
+                            @if (signal.SignalType == "Buy")
+                            {
+                                <span class="badge ms-2" style="background-color: #4a735b;">BUY</span>
+                            }
+                            else if (signal.SignalType == "Sell")
+                            {
+                                <span class="badge bg-danger ms-2">SELL</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary ms-2">HOLD</span>
+                            }
+                        </h4>
+                        <small class="text-muted">Analyzed: @signal.GeneratedAt.ToString("g")</small>
+                    </div>
+                    <button class="btn btn-sm btn-outline-danger" 
+                            @onclick="() => DeleteSignal(signal.Id)"
+                            title="Delete this signal">
+                        ✕ Remove
+                    </button>
+                </div>
+                <div class="card-body">
+                    <!-- Visual Indicators -->
+                    <div class="row text-center mb-3">
+                        <div class="col-md-4">
+                            <div class="gauge-container">
+                                <div class="gauge @GetRsiClass(signal.RsiValue)">
+                                    @signal.RsiValue.ToString("F1")
+                                </div>
+                                <strong>RSI (Momentum)</strong>
+                                <div class="text-muted small">@GetRsiLabel(signal.RsiValue)</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="gauge-container">
+                                <div class="gauge @GetTrendClass(signal)">
+                                    @GetTrendIcon(signal)
+                                </div>
+                                <strong>Price Trend</strong>
+                                <div class="text-muted small">@GetTrendLabel(signal)</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="gauge-container">
+                                <div style="font-size: 2rem; color: #3a5a4a; margin-bottom: 10px;">
+                                    @GetRecommendationIcon(signal.SignalType)
+                                </div>
+                                <strong>Recommendation</strong>
+                                <div class="text-muted small">@signal.SignalType</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Plain-English Explanation -->
+                    <div class="explanation-box">
+                        <h6 style="color: #3a5a4a;"><strong>📊 What This Means:</strong></h6>
+                        <p class="mb-2">@GetPlainEnglishExplanation(signal)</p>
+                        
+                        @if (expandedSignals.Contains(signal.Id))
+                        {
+                            <div class="detail-section mt-3">
+                                <h6 style="color: #3a5a4a;"><strong>Technical Details:</strong></h6>
+                                <ul class="mb-2">
+                                    <li><strong>RSI (Relative Strength Index):</strong> @signal.RsiValue.ToString("F2")
+                                        <br/><small class="text-muted">Measures momentum. Below 30 = oversold (potential buy), above 70 = overbought (potential sell).</small>
+                                    </li>
+                                    <li class="mt-2"><strong>SMA-80 (Moving Average):</strong> $@signal.Sma200.ToString("F2")
+                                        <br/><small class="text-muted">Average price over 80 days. Price above = uptrend, below = downtrend.</small>
+                                    </li>
+                                    <li class="mt-2"><strong>Strategy:</strong> "Buy the Dip" - Look for oversold stocks in uptrends
+                                        <br/><small class="text-muted">This is a long-term value investing approach.</small>
+                                    </li>
+                                </ul>
+                            </div>
+                            <div class="text-center mt-2">
+                                <span class="expand-btn" @onclick="() => ToggleExpanded(signal.Id)">▲ Show Less</span>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="text-center mt-2">
+                                <span class="expand-btn" @onclick="() => ToggleExpanded(signal.Id)">▼ Show Technical Details</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    }
+</div>
+
+@code {
+    private TradeSignal[]? signals;
+    private string tickerToAnalyze = "";
+    private bool isProcessing = false;
+    private HashSet<int> expandedSignals = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+    }
+
+    private async Task TriggerAnalysis()
+    {
+        if (string.IsNullOrWhiteSpace(tickerToAnalyze)) return;
+
+        isProcessing = true;
+        try
+        {
+            await ApiClient.AnalyzeTickerAsync(tickerToAnalyze);
+            tickerToAnalyze = "";
+            await LoadData();
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task DeleteSignal(int signalId)
+    {
+        await ApiClient.DeleteSignalAsync(signalId);
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        signals = await ApiClient.GetHistoryAsync();
+    }
+
+    private void ToggleExpanded(int signalId)
+    {
+        if (expandedSignals.Contains(signalId))
+            expandedSignals.Remove(signalId);
+        else
+            expandedSignals.Add(signalId);
+    }
+
+    // Helper methods for visual styling
+    private string GetRsiClass(double rsi)
+    {
+        if (rsi < 30) return "gauge-oversold";
+        if (rsi > 70) return "gauge-overbought";
+        return "gauge-neutral";
+    }
+
+    private string GetRsiLabel(double rsi)
+    {
+        if (rsi < 30) return "Oversold";
+        if (rsi > 70) return "Overbought";
+        return "Neutral";
+    }
+
+    private string GetTrendClass(TradeSignal signal)
+    {
+        // Simplified: if reason contains "Below" or "Bearish" = bearish, otherwise bullish
+        if (signal.Reason.Contains("Below") || signal.Reason.Contains("Bearish"))
+            return "gauge-bearish";
+        return "gauge-bullish";
+    }
+
+    private string GetTrendLabel(TradeSignal signal)
+    {
+        if (signal.Reason.Contains("Below") || signal.Reason.Contains("Bearish"))
+            return "Bearish (Below Avg)";
+        return "Bullish (Above Avg)";
+    }
+
+    private string GetTrendIcon(TradeSignal signal)
+    {
+        if (signal.Reason.Contains("Below") || signal.Reason.Contains("Bearish"))
+            return "📉";
+        return "📈";
+    }
+
+    private string GetRecommendationIcon(string signalType)
+    {
+        return signalType switch
+        {
+            "Buy" => "✅",
+            "Sell" => "⚠️",
+            _ => "⏸️"
+        };
+    }
+
+    private string GetPlainEnglishExplanation(TradeSignal signal)
+    {
+        var rsi = signal.RsiValue;
+        var reason = signal.Reason;
+
+        if (signal.SignalType == "Buy")
+        {
+            return $"🎯 <strong>Buy Opportunity!</strong> {signal.AssetTicker} is currently <strong>oversold</strong> (RSI: {rsi:F1}), meaning it may be undervalued right now. " +
+                   $"Since it's in an uptrend (above its 80-day average price of ${signal.Sma200:F2}), this could be a good entry point. " +
+                   $"This is a 'buy the dip' scenario - the stock has temporary weakness but strong long-term momentum.";
+        }
+        else if (signal.SignalType == "Sell")
+        {
+            return $"⚠️ <strong>Consider Selling or Taking Profits.</strong> {signal.AssetTicker} is <strong>overbought</strong> (RSI: {rsi:F1}), " +
+                   $"meaning it may have risen too quickly and could correct downward. This might be a good time to lock in gains if you own it.";
+        }
+        else // Hold
+        {
+            if (reason.Contains("Bearish") || reason.Contains("Below"))
+            {
+                return $"⏸️ <strong>Hold and Wait.</strong> {signal.AssetTicker} is currently in a <strong>downtrend</strong> (price below its 80-day average of ${signal.Sma200:F2}). " +
+                       $"It's not showing strong buy signals yet. Wait for it to establish an uptrend before considering entry.";
+            }
+            else
+            {
+                return $"⏸️ <strong>Hold for Now.</strong> {signal.AssetTicker} doesn't have a strong buy or sell signal at the moment. " +
+                       $"RSI is at {rsi:F1} (neutral range). If you own it, keep holding. If you don't, wait for a better entry point.";
+            }
+        }
+    }
+}
